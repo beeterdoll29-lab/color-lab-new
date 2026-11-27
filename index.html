@@ -778,40 +778,39 @@ th();hud();chk();fit();show(location.hash.slice(1)||'home');
     comp: 'องค์ประกอบศิลป์', w5: 'สตูดิโอวาดภาพ', gal: 'แกลเลอรี', ach: 'รางวัล', me: 'โปรไฟล์'
   };
 
-  async function ask(q) {
-    q = (q || '').trim();
-    if (!q || busy) return;
-    busy = true; sendBtn.disabled = true;
-    input.value = '';
-    addMsg('u', q);
-    hist.push({ role: 'user', content: q });
-    playSoundEffect('send');
-    const wait = addMsg('a', '🐱 กำลังคิดคำตอบ... เมี๊ยว~');
-    try {
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-6",
-          max_tokens: 1000,
-          system: sysPrompt(),
-          messages: hist.slice(-12)
-        })
-      });
-      const data = await res.json();
-      const text = (data.content || []).map(i => i.text || '').join('').trim() ||
-                   'ขอโทษนะ ตอนนี้ตอบไม่ได้ ลองถามใหม่อีกครั้งนะ เมี๊ยว~';
-      wait.textContent = text;
-      hist.push({ role: 'assistant', content: text });
-      playSoundEffect('reply');
-    } catch (err) {
-      wait.textContent = 'เชื่อมต่อไม่ได้ ลองตรวจสอบอินเทอร์เน็ตแล้วถามใหม่นะ เมี๊ยว~';
-      hist.pop();
-    }
-    busy = false; sendBtn.disabled = false;
-    msgs.scrollTop = msgs.scrollHeight;
-    input.focus();
+  const GAS_URL = 'https://script.google.com/macros/s/AKfycbyZ4M91Z1fKIyDJQBMoN564UuZp5pWJdW6EpG1f7sL-iUTasQyVI5-xPI7BPCkTwPTi/exec';
+
+async function ask(q) {
+  q = (q || '').trim();
+  if (!q || busy) return;
+  busy = true; sendBtn.disabled = true;
+  input.value = '';
+  addMsg('u', q);
+  hist.push({ role: 'user', content: q });
+  playSoundEffect('send');
+  const wait = addMsg('a', '🐱 กำลังคิดคำตอบ... เมี๊ยว~');
+  try {
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        system: sysPrompt(),
+        messages: hist.slice(-12)
+      })
+    });
+    const data = await res.json();
+    const text = (data && data.ok && data.reply) ? data.reply : 'ขอโทษนะ ตอนนี้ตอบไม่ได้ ลองถามใหม่อีกครั้งนะ เมี๊ยว~';
+    wait.textContent = text;
+    hist.push({ role: 'assistant', content: text });
+    playSoundEffect('reply');
+  } catch (err) {
+    wait.textContent = 'เชื่อมต่อไม่ได้ ลองตรวจสอบอินเทอร์เน็ตแล้วถามใหม่นะ เมี๊ยว~';
+    hist.pop();
   }
+  busy = false; sendBtn.disabled = false;
+  msgs.scrollTop = msgs.scrollHeight;
+  input.focus();
+}
 
   sendBtn.onclick = () => ask(input.value);
   input.addEventListener('keydown', e => { if (e.key === 'Enter') ask(input.value); });
